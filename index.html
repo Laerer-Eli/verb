@@ -1,0 +1,668 @@
+
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VerbSpill – presens, preteritum, perfektum</title>
+<style>
+  :root{
+    --bg1:#0f1020; --bg2:#1a0933; --glass:rgba(255,255,255,0.12);
+    --ink:#f7f7fb; --muted:#c7c7d7; --accent:#7c5cff; --accent2:#00e0a4; --bad:#ff5c7a;
+    --card:#141429; --shadow:0 10px 30px rgba(0,0,0,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:system-ui,-apple-system,Segoe UI, Roboto, Arial, sans-serif;
+    color:var(--ink); background: radial-gradient(1200px 800px at 20% 10%, #2a1768 0, transparent 60%),
+                         radial-gradient(1200px 800px at 80% 90%, #0f805a 0, transparent 60%),
+                         linear-gradient(120deg,var(--bg1),var(--bg2));
+    overflow-x:hidden;
+  }
+
+  /* Floating shapes for a youthful vibe */
+  .blob{position:fixed; inset:auto; pointer-events:none; filter:blur(30px); opacity:.5; z-index:0}
+  .blob.b1{width:240px; height:240px; background:#7c5cff; top:10%; left:5%; border-radius:50% 40% 60% 50%}
+  .blob.b2{width:280px; height:280px; background:#00e0a4; bottom:8%; right:6%; border-radius:50% 60% 45% 55%}
+  @keyframes floaty {
+    0% { transform:translateY(0) rotate(0deg) }
+    50% { transform:translateY(-12px) rotate(2deg) }
+    100%{ transform:translateY(0) rotate(0deg) }
+  }
+  .blob{animation:floaty 7s ease-in-out infinite}
+
+  .wrap{
+    position:relative; z-index:1; max-width:980px; margin:0 auto; padding:32px 18px 48px;
+  }
+  header{
+    display:flex; align-items:center; gap:14px; margin-bottom:18px;
+  }
+  .logo{
+    width:46px; height:46px; border-radius:12px; background:linear-gradient(135deg,#7c5cff, #00e0a4);
+    display:grid; place-items:center; box-shadow:var(--shadow);
+  }
+  .logo svg{width:28px; height:28px; fill:white}
+  h1{font-size:clamp(22px,3.2vw,34px); margin:0; letter-spacing:.2px}
+  .subtitle{color:var(--muted); margin-top:4px; font-size:14px}
+
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.06));
+    border:1px solid rgba(255,255,255,0.12);
+    box-shadow:var(--shadow); border-radius:var(--radius); padding:18px;
+  }
+
+  .controls{
+    display:grid; grid-template-columns:1.1fr 1fr; gap:14px; align-items:start; margin-bottom:16px;
+  }
+  @media (max-width:800px){ .controls{grid-template-columns:1fr} }
+  .card{background:var(--card); border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius); padding:14px}
+
+  .settings h3{margin:8px 0 10px; font-size:16px}
+  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .chip{
+    border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); padding:8px 12px; border-radius:999px;
+    cursor:pointer; user-select:none; transition:.15s; font-size:14px
+  }
+  .chip input{display:none}
+  .chip.active{border-color:var(--accent2); background:rgba(0,224,164,.14)}
+  .mode{display:flex; gap:10px}
+
+  .btn{
+    background:linear-gradient(135deg, var(--accent), #5f40ff);
+    color:white; border:none; padding:12px 18px; border-radius:12px; font-weight:600; cursor:pointer;
+    box-shadow:0 8px 20px rgba(124,92,255,.35); transition:transform .06s ease, filter .2s ease;
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent; border:1px solid rgba(255,255,255,.16)}
+  .btn.alt{background:linear-gradient(135deg, var(--accent2), #02c38c); box-shadow:0 8px 20px rgba(2,195,140,.35)}
+
+  .game{
+    margin-top:12px; display:grid; gap:14px;
+    grid-template-columns:1fr 320px;
+  }
+  @media (max-width:950px){ .game{grid-template-columns:1fr} }
+
+  .qcard{
+    min-height:180px; display:flex; flex-direction:column; gap:12px; justify-content:space-between;
+    background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+  }
+  .statusbar{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    font-size:14px; color:var(--muted)
+  }
+  .progress{flex:1; height:10px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden}
+  .progress > span{display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--accent2), var(--accent)); transition:width .5s ease}
+
+  .prompt{
+    font-size:clamp(18px,2.6vw,24px); line-height:1.4; margin-top:6px;
+  }
+  .prompt small{display:inline-block; color:var(--muted); font-size:14px}
+  .sound{cursor:pointer; border-radius:10px; padding:6px 10px; border:1px solid rgba(255,255,255,.14)}
+  .blank{display:inline-block; min-width:120px; border-bottom:2px dashed rgba(255,255,255,.4); text-align:center}
+
+  .choices{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:8px}
+  .choice{
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:12px;
+    cursor:pointer; text-align:center; transition:.15s; font-weight:600
+  }
+  .choice:hover{background:rgba(255,255,255,.10)}
+  .choice.correct{background:rgba(0,224,164,.18); border-color:var(--accent2)}
+  .choice.wrong{background:rgba(255,92,122,.18); border-color:var(--bad)}
+
+  .inputRow{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  input[type="text"]{
+    flex:1; min-width:200px; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06); color:white; outline:none; font-size:16px;
+  }
+
+  .feedback{
+    border-radius:12px; padding:12px; border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06); display:none;
+  }
+  .feedback.good{display:block; border-color:var(--accent2); background:rgba(0,224,164,.14)}
+  .feedback.bad{display:block; border-color:var(--bad); background:rgba(255,92,122,.14)}
+  .miniTable{
+    margin-top:8px; display:grid; grid-template-columns:120px 1fr; gap:6px; font-size:14px
+  }
+  .miniTable div{padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06)}
+  .miniTable .label{color:var(--muted); background:transparent; padding-left:0}
+
+  .side{
+    display:grid; gap:12px;
+  }
+  .statCard{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .pill{
+    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); border-radius:14px; padding:12px; text-align:center
+  }
+  .big{font-size:22px; font-weight:800}
+  .muted{color:var(--muted)}
+  .hint{font-size:14px}
+  .toggle{
+    display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none
+  }
+  .toggle input{appearance:none; width:40px; height:22px; background:rgba(255,255,255,.18); border-radius:999px; position:relative; outline:none; transition:.2s}
+  .toggle input:checked{background:linear-gradient(90deg,var(--accent2), var(--accent))}
+  .toggle input::after{
+    content:""; position:absolute; width:18px; height:18px; top:2px; left:2px; border-radius:50%;
+    background:white; transition:.2s
+  }
+  .toggle input:checked::after{left:20px}
+
+  .footer{margin-top:14px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .rulecard{background:rgba(255,255,255,.06); border:1px dashed rgba(255,255,255,.20); border-radius:12px; padding:12px; font-size:14px}
+  .note{color:var(--muted); font-size:12px}
+
+  /* Confetti canvas */
+  canvas#confetti{position:fixed; inset:0; pointer-events:none; z-index:5}
+  /* Live region for screen readers */
+  .sr{position:absolute; width:1px; height:1px; margin:-1px; clip:rect(0 0 0 0); overflow:hidden}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2c5.52 0 10 4.48 10 10h-2a8 8 0 1 0-4.68 7.28l.93 1.78A10 10 0 1 1 12 2Zm5.5 6.5a1.5 1.5 0 0 1 0 3H13v7a1.5 1.5 0 0 1-3 0V9.5c0-.83.67-1.5 1.5-1.5h6Z"/></svg>
+    </div>
+    <div>
+      <h1>VerbSpill ⚡ – presens • preteritum • perfektum</h1>
+      <div class="subtitle">Tren hverdagsverb med flervalg eller skriv selv. Umiddelbar tilbakemelding og hint.</div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="controls">
+      <div class="card settings">
+        <h3>Velg modus</h3>
+        <div class="mode">
+          <label class="chip" id="modeChoice"><input type="radio" name="mode" value="choice" checked>🎯 Flervalg</label>
+          <label class="chip" id="modeType"><input type="radio" name="mode" value="type">⌨️ Skriv selv</label>
+        </div>
+        <h3 style="margin-top:12px;">Velg tider (du kan velge flere)</h3>
+        <div class="row" id="tenseRow">
+          <label class="chip active"><input type="checkbox" value="presens" checked> Presens</label>
+          <label class="chip active"><input type="checkbox" value="preteritum" checked> Preteritum</label>
+          <label class="chip active"><input type="checkbox" value="perfektum" checked> Perfektum</label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="toggle">
+            <input type="checkbox" id="speakTgl" />
+            <span>🔊 Les opp setning</span>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="autoNextTgl" checked />
+            <span>⏭️ Automatisk neste ved riktig svar</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Runder & vanskelighet</h3>
+        <div class="row">
+          <label class="chip"><input type="radio" name="rounds" value="10" checked> 10 oppgaver</label>
+          <label class="chip"><input type="radio" name="rounds" value="15"> 15 oppgaver</label>
+          <label class="chip"><input type="radio" name="rounds" value="∞"> Uendelig</label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="chip active" id="distractorsEasy"><input type="radio" name="diff" value="easy" checked> Lett (liknende alternativer)</label>
+          <label class="chip" id="distractorsHard"><input type="radio" name="diff" value="hard"> Vanskelig (blandede alternativer)</label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn alt" id="startBtn">Start ▶</button>
+          <button class="btn ghost" id="resetBtn">Tilbakestill</button>
+        </div>
+        <div class="note" style="margin-top:8px">Høyeste poengsum lagres i nettleseren.</div>
+      </div>
+    </div>
+
+    <div class="game">
+      <div class="card qcard">
+        <div class="statusbar">
+          <div><span class="muted">Oppgave</span> <strong id="qNum">0</strong></div>
+          <div class="progress" aria-hidden="true"><span id="prog"></span></div>
+          <div><span class="muted">Poeng</span> <strong id="score">0</strong></div>
+        </div>
+
+        <div>
+          <div class="row" style="justify-content:space-between; gap:8px">
+            <div class="muted">Bruk <strong id="tenseTag">–</strong></div>
+            <button class="sound" id="speakBtn" title="Les opp">🔊 Les</button>
+          </div>
+          <div class="prompt" id="prompt">
+            <small>Fullfør setningen:</small><br>
+            <span id="sentence">Trykk <strong>Start</strong> for å begynne.</span>
+          </div>
+
+          <div id="choiceWrap" class="choices" style="display:none"></div>
+
+          <div id="typeWrap" class="inputRow" style="display:none">
+            <input type="text" id="answerInput" placeholder="Skriv riktig form her …" autocomplete="off" />
+            <button class="btn" id="checkBtn">Sjekk ✅</button>
+          </div>
+        </div>
+
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+
+        <div class="footer">
+          <button class="btn ghost" id="hintBtn">💡 Hint</button>
+          <button class="btn" id="nextBtn" disabled>Neste ➜</button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="statCard">
+          <div class="pill">
+            <div class="muted">Streak</div>
+            <div class="big" id="streak">0</div>
+          </div>
+          <div class="pill">
+            <div class="muted">Best</div>
+            <div class="big" id="best">0</div>
+          </div>
+        </div>
+
+        <div class="card hint">
+          <strong>Regler i korte trekk</strong>
+          <ul>
+            <li><b>Presens</b>: ofte <i>-er</i> (spiser, bor, lærer).</li>
+            <li><b>Preteritum</b> (i går): svake verb <i>-te/-et</i> (kjørte/åpnet), sterke verb endrer stamme (gikk, skrev).</li>
+            <li><b>Perfektum</b>: <b>har</b> + <i>perfektum partisipp</i> (har spist, har gått).</li>
+          </ul>
+          <div class="note">Noen verb har flere riktige former (f.eks. <i>sto/stod</i>, <i>ga/gav</i>, <i>lagde/laget</i>). Spillet godtar de vanlige variantene.</div>
+        </div>
+
+        <div class="card" id="tableCard" style="display:none">
+          <div><strong id="tableTitle">Bøying</strong></div>
+          <div class="miniTable" id="miniTable"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="sr" id="live" aria-live="polite"></div>
+</div>
+
+<script>
+/*** DATA ***/
+const VERBS = {
+  "være":      {presens:["er"],      preteritum:["var"],         perfektum:["vært"]},
+  "ha":        {presens:["har"],     preteritum:["hadde"],       perfektum:["hatt"]},
+  "gjøre":     {presens:["gjør"],    preteritum:["gjorde"],      perfektum:["gjort"]},
+  "gå":        {presens:["går"],     preteritum:["gikk"],        perfektum:["gått"]},
+  "komme":     {presens:["kommer"],  preteritum:["kom"],         perfektum:["kommet"]},
+  "spise":     {presens:["spiser"],  preteritum:["spiste"],      perfektum:["spist"]},
+  "drikke":    {presens:["drikker"], preteritum:["drakk"],       perfektum:["drukket"]},
+  "sove":      {presens:["sover"],   preteritum:["sov"],         perfektum:["sovet"]},
+  "kjøpe":     {presens:["kjøper"],  preteritum:["kjøpte"],      perfektum:["kjøpt"]},
+  "selge":     {presens:["selger"],  preteritum:["solgte"],      perfektum:["solgt"]},
+  "si":        {presens:["sier"],    preteritum:["sa"],          perfektum:["sagt"]},
+  "skrive":    {presens:["skriver"], preteritum:["skrev"],       perfektum:["skrevet"]},
+  "lese":      {presens:["leser"],   preteritum:["leste"],       perfektum:["lest"]},
+  "se":        {presens:["ser"],     preteritum:["så"],          perfektum:["sett"]},
+  "høre":      {presens:["hører"],   preteritum:["hørte"],       perfektum:["hørt"]},
+  "snakke":    {presens:["snakker"], preteritum:["snakket"],     perfektum:["snakket"]},
+  "lære":      {presens:["lærer"],   preteritum:["lærte"],       perfektum:["lært"]},
+  "forstå":    {presens:["forstår"], preteritum:["forsto","forstod"], perfektum:["forstått"]},
+  "få":        {presens:["får"],     preteritum:["fikk"],        perfektum:["fått"]},
+  "gi":        {presens:["gir"],     preteritum:["ga","gav"],    perfektum:["gitt"]},
+  "ta":        {presens:["tar"],     preteritum:["tok"],         perfektum:["tatt"]},
+  "sette":     {presens:["setter"],  preteritum:["satte"],       perfektum:["satt"]},
+  "legge":     {presens:["legger"],  preteritum:["la"],          perfektum:["lagt"]},
+  "stå":       {presens:["står"],    preteritum:["sto","stod"],  perfektum:["stått"]},
+  "sitte":     {presens:["sitter"],  preteritum:["satt"],        perfektum:["sittet"]},
+  "bli":       {presens:["blir"],    preteritum:["ble"],         perfektum:["blitt"]},
+  "dra":       {presens:["drar"],    preteritum:["dro"],         perfektum:["dratt","dradd"]},
+  "møte":      {presens:["møter"],   preteritum:["møtte"],       perfektum:["møtt"]},
+  "jobbe":     {presens:["jobber"],  preteritum:["jobbet"],      perfektum:["jobbet"]},
+  "bo":        {presens:["bor"],     preteritum:["bodde"],       perfektum:["bodd"]},
+  "lage":      {presens:["lager"],   preteritum:["lagde","laget"], perfektum:["laget","lagd"]},
+  "åpne":      {presens:["åpner"],   preteritum:["åpnet"],       perfektum:["åpnet"]},
+  "lukke":     {presens:["lukker"],  preteritum:["lukket"],      perfektum:["lukket"]},
+  "vaske":     {presens:["vasker"],  preteritum:["vasket"],      perfektum:["vasket"]},
+  "sykle":     {presens:["sykler"],  preteritum:["syklet"],      perfektum:["syklet"]},
+  "kjøre":     {presens:["kjører"],  preteritum:["kjørte"],      perfektum:["kjørt"]},
+  "vente":     {presens:["venter"],  preteritum:["ventet"],      perfektum:["ventet"]},
+  "hjelpe":    {presens:["hjelper"], preteritum:["hjalp"],       perfektum:["hjulpet"]},
+  "bruke":     {presens:["bruker"],  preteritum:["brukte"],      perfektum:["brukt"]},
+  "tenke":     {presens:["tenker"],  preteritum:["tenkte"],      perfektum:["tenkt"]},
+  "spille":    {presens:["spiller"], preteritum:["spilte"],      perfektum:["spilt"]},
+  "ringe":     {presens:["ringer"],  preteritum:["ringte"],      perfektum:["ringt"]},
+  "finne":     {presens:["finner"],  preteritum:["fant"],        perfektum:["funnet"]},
+  "miste":     {presens:["mister"],  preteritum:["mistet"],      perfektum:["mistet"]},
+};
+
+const TEMPLATES = {
+  presens: [
+    {text:"Jeg <span class='blank'>___</span> frokost nå.", verbs:["spise"]},
+    {text:"Han <span class='blank'>___</span> på jobb hver dag.", verbs:["dra","gå","jobbe"]},
+    {text:"Vi <span class='blank'>___</span> norsk i klassen.", verbs:["lære","snakke"]},
+    {text:"De <span class='blank'>___</span> på TV om kvelden.", verbs:["se"]},
+    {text:"Hun <span class='blank'>___</span> buss til skolen.", verbs:["ta"]},
+    {text:"Jeg <span class='blank'>___</span> mye vann.", verbs:["drikke"]},
+    {text:"Vi <span class='blank'>___</span> hiphop.", verbs:["høre"]},
+    {text:"Jeg <span class='blank'>___</span> i Oslo.", verbs:["bo"]},
+    {text:"Du <span class='blank'>___</span> mobilen din.", verbs:["bruke","ringe"]},
+    {text:"Vi <span class='blank'>___</span> fotball etter skolen.", verbs:["spille"]},
+    {text:"Hun <span class='blank'>___</span> bil til jobb.", verbs:["kjøre"]},
+  ],
+  preteritum: [
+    {text:"I går <span class='blank'>___</span> jeg til butikken.", verbs:["gå","dra"]},
+    {text:"Han <span class='blank'>___</span> middag i går.", verbs:["lage"]},
+    {text:"Vi <span class='blank'>___</span> film i helgen.", verbs:["se"]},
+    {text:"Hun <span class='blank'>___</span> melk til frokost.", verbs:["drikke"]},
+    {text:"De <span class='blank'>___</span> mye i går kveld.", verbs:["snakke","lese"]},
+    {text:"I morges <span class='blank'>___</span> jeg lenge.", verbs:["sove"]},
+    {text:"Vi <span class='blank'>___</span> bussen til byen.", verbs:["ta"]},
+    {text:"Hun <span class='blank'>___</span> en bok i fjor.", verbs:["skrive","lese"]},
+    {text:"Jeg <span class='blank'>___</span> nye sko i går.", verbs:["kjøpe"]},
+    {text:"Han <span class='blank'>___</span> meg i går.", verbs:["ringe","møte"]},
+  ],
+  perfektum: [
+    {text:"Jeg har <span class='blank'>___</span> norsk i to år.", verbs:["lære"]},
+    {text:"Vi har <span class='blank'>___</span> middag.", verbs:["lage","spise"]},
+    {text:"Hun har <span class='blank'>___</span> mye vann i dag.", verbs:["drikke"]},
+    {text:"De har <span class='blank'>___</span> filmen allerede.", verbs:["se"]},
+    {text:"Jeg har <span class='blank'>___</span> en ny bok.", verbs:["kjøpe"]},
+    {text:"Han har <span class='blank'>___</span> til skolen.", verbs:["gå","dra"]},
+    {text:"Vi har <span class='blank'>___</span> mye i kveld.", verbs:["snakke"]},
+    {text:"Hun har <span class='blank'>___</span> i Oslo i fem år.", verbs:["bo"]},
+    {text:"Jeg har <span class='blank'>___</span> telefonen min.", verbs:["mistet","funnet"]},
+    {text:"De har <span class='blank'>___</span> meg med leksene.", verbs:["hjelpe"]},
+  ]
+};
+
+const TENSE_LABEL = { presens:"PRESENS (nå)", preteritum:"PRETERITUM (i går)", perfektum:"PERFEKTUM (har + partisipp)" };
+
+/*** STATE ***/
+let state = {
+  mode:"choice", tenses:["presens","preteritum","perfektum"], diff:"easy",
+  rounds:10, qCount:0, score:0, streak:0, best: Number(localStorage.getItem("verbBest")||0),
+  current:null, locked:false
+};
+
+/*** HELPERS ***/
+const byId = id => document.getElementById(id);
+const rand = arr => arr[Math.floor(Math.random()*arr.length)];
+const shuffle = arr => arr.sort(()=>Math.random()-0.5);
+const normalize = s => (s||"").trim().toLowerCase().replaceAll("  "," ");
+const speak = (text)=>{
+  if(!byId("speakTgl").checked) return;
+  const u = new SpeechSynthesisUtterance(text);
+  // Try to choose a Norwegian voice if available:
+  const voices = window.speechSynthesis.getVoices();
+  const nb = voices.find(v => /nb|no-NO|bokmål|norsk/i.test(v.lang+v.name)) || voices.find(v=>/no|nb/i.test(v.lang)) || null;
+  if(nb) u.voice = nb; u.lang = "nb-NO"; u.rate=1; u.pitch=1;
+  window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+};
+
+function buildMiniTable(inf){
+  const v = VERBS[inf]; if(!v) return "";
+  const lines = [
+    ["Infinitiv", "å " + inf],
+    ["Presens", v.presens.join(" / ")],
+    ["Preteritum", v.preteritum.join(" / ")],
+    ["Perfektum", "har " + v.perfektum[0] + (v.perfektum.length>1?(" / har " + v.perfektum.slice(1).join(" / har ")): "")]
+  ];
+  return lines.map(([a,b])=>`<div class="label">${a}</div><div>${b}</div>`).join("");
+}
+
+function genQuestion(){
+  const activeTenses = state.tenses;
+  if(activeTenses.length===0){ alert("Velg minst én tid."); return null; }
+  const tense = rand(activeTenses);
+  const template = rand(TEMPLATES[tense]);
+  const inf = rand(template.verbs);
+  const forms = VERBS[inf][tense];
+
+  // Build sentence with blank (already in template)
+  const sentenceHTML = template.text;
+
+  // Build choices if needed
+  let options = [];
+  if(state.mode==="choice"){
+    const correct = rand(forms); // pick one of accepted
+    options = [correct];
+    // Distractors
+    let pool = Object.entries(VERBS)
+      .filter(([k])=>k!==inf)
+      .map(([k,v])=>({inf:k, form: rand(v[tense]) }));
+    if(state.diff==="easy"){
+      // Prefer distractors from similar ending patterns
+      const end = correct.slice(-2);
+      pool = pool.filter(p=>p.form.slice(-2)===end || p.form[0]===correct[0]).concat(pool);
+    }
+    options = options.concat(shuffle(pool).slice(0,3).map(p=>p.form));
+    options = shuffle(Array.from(new Set(options)).slice(0,4));
+    // Ensure we keep 4 by padding if duplicates removed
+    while(options.length<4){
+      const any = rand(pool).form;
+      if(!options.includes(any)) options.push(any);
+    }
+  }
+
+  // Friendly reading sentence (replace span with blank placeholder)
+  const readSentence = template.text.replace(/<[^>]*>/g,"").replace("___","…");
+
+  return {tense, inf, sentenceHTML, options, correctForms:forms, readSentence};
+}
+
+function startGame(){
+  state.qCount=0; state.score=0; state.streak=0; state.locked=false; state.current=null;
+  updateHUD();
+  nextQuestion();
+}
+
+function updateHUD(){
+  byId("qNum").textContent = state.qCount;
+  byId("score").textContent = state.score;
+  byId("streak").textContent = state.streak;
+  byId("best").textContent = state.best;
+  const target = (state.rounds===Infinity? 100 : Math.max(1,state.rounds));
+  const pct = Math.min(100, Math.round(100*state.qCount/target));
+  byId("prog").style.width = pct + "%";
+}
+
+function renderQuestion(q){
+  byId("tenseTag").textContent = TENSE_LABEL[q.tense];
+  byId("sentence").innerHTML = q.sentenceHTML;
+  byId("feedback").style.display = "none";
+  byId("feedback").className = "feedback";
+  byId("tableCard").style.display="none";
+  byId("tableTitle").textContent = "Bøying – " + q.inf;
+  byId("miniTable").innerHTML = buildMiniTable(q.inf);
+  byId("nextBtn").disabled = true;
+  byId("answerInput").value = "";
+  byId("choiceWrap").style.display = (state.mode==="choice") ? "grid" : "none";
+  byId("typeWrap").style.display   = (state.mode==="type") ? "flex" : "none";
+  if(state.mode==="choice"){
+    const wrap = byId("choiceWrap"); wrap.innerHTML="";
+    q.options.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.className = "choice";
+      btn.textContent = opt;
+      btn.addEventListener("click", ()=>checkAnswer(opt));
+      wrap.appendChild(btn);
+    });
+  }
+  if(byId("speakTgl").checked){ speak(q.readSentence); }
+}
+
+function isCorrect(input, forms){
+  const norm = normalize(input);
+  return forms.some(f => normalize(f)===norm);
+}
+
+function checkAnswer(value){
+  if(state.locked) return;
+  state.locked = true;
+  const q = state.current;
+  const ok = isCorrect(value, q.correctForms);
+  const fb = byId("feedback");
+  const sentenceClean = q.sentenceHTML.replace("___", `<b>${value}</b>`);
+  if(ok){
+    state.score += 10;
+    state.streak += 1;
+    fb.className = "feedback good";
+    fb.innerHTML = `✅ Riktig! ${sentenceClean}
+      <div class="miniTable">${buildMiniTable(q.inf)}</div>`;
+    fireConfetti();
+    if(byId("autoNextTgl").checked){
+      setTimeout(()=>{ nextQuestion(); }, 900);
+    } else {
+      byId("nextBtn").disabled = false;
+    }
+  } else {
+    state.streak = 0;
+    fb.className = "feedback bad";
+    const correctShow = q.correctForms[0];
+    fb.innerHTML = `❌ Nesten! Riktig form i denne setningen er <b>${correctShow}</b>.<br>
+      ${q.tense==="perfektum" ? "Husk: <b>har</b> + perfektum partisipp." : ""}
+      <div class="miniTable">${buildMiniTable(q.inf)}</div>`;
+    byId("nextBtn").disabled = false;
+    // Highlight choices if in choice mode
+    if(state.mode==="choice"){
+      document.querySelectorAll(".choice").forEach(el=>{
+        const t = normalize(el.textContent);
+        if(isCorrect(t, q.correctForms)) el.classList.add("correct");
+        if(t===normalize(value) && !isCorrect(t, q.correctForms)) el.classList.add("wrong");
+      });
+    }
+  }
+  // Update score/best
+  if(state.score > state.best){ state.best = state.score; localStorage.setItem("verbBest", String(state.best)); }
+  updateHUD();
+  byId("tableCard").style.display="block";
+  state.locked = false;
+}
+
+function nextQuestion(){
+  if(state.rounds!==Infinity && state.qCount>=state.rounds){
+    endGame(); return;
+  }
+  state.qCount++;
+  updateHUD();
+  state.current = genQuestion();
+  renderQuestion(state.current);
+}
+
+function endGame(){
+  const fb = byId("feedback");
+  fb.style.display="block"; fb.className="feedback good";
+  fb.innerHTML = `👏 Flott jobba! Runde ferdig.<br>
+    Poeng: <b>${state.score}</b> • Beste: <b>${state.best}</b>
+    <div class="note">Tips: Slå på «Skriv selv» for ekstra trening.</div>`;
+  byId("nextBtn").disabled = true;
+}
+
+function setMode(val){
+  state.mode = val;
+  document.getElementById("modeChoice").classList.toggle("active", val==="choice");
+  document.getElementById("modeType").classList.toggle("active", val==="type");
+  if(state.current){ renderQuestion(state.current); }
+}
+
+function setRounds(val){
+  state.rounds = (val==="∞") ? Infinity : Number(val);
+}
+
+function setDiff(val){
+  state.diff = val;
+  document.getElementById("distractorsEasy").classList.toggle("active", val==="easy");
+  document.getElementById("distractorsHard").classList.toggle("active", val==="hard");
+}
+
+function toggleChip(e){
+  const label = e.currentTarget;
+  const cb = label.querySelector("input");
+  cb.checked = !cb.checked;
+  label.classList.toggle("active", cb.checked);
+  const tenses = Array.from(document.querySelectorAll("#tenseRow input:checked")).map(i=>i.value);
+  state.tenses = tenses;
+}
+
+/*** CONFETTI ***/
+const confettiCanvas = document.getElementById("confetti");
+const ctx = confettiCanvas.getContext("2d");
+let confettiPieces = [];
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas); resizeCanvas();
+
+function fireConfetti(){
+  // create pieces
+  const count = 90;
+  for(let i=0;i<count;i++){
+    confettiPieces.push({
+      x: confettiCanvas.width/2, y: confettiCanvas.height/3,
+      vx: (Math.random()*4-2)* (1+Math.random()*1.5),
+      vy: (Math.random()*-3-2),
+      g: 0.09 + Math.random()*0.04,
+      s: 4+Math.random()*6,
+      c: Math.random()<.33? "#7c5cff" : (Math.random()<.5? "#00e0a4" : "#ffd166"),
+      a: 1, r: Math.random()*Math.PI
+    });
+  }
+}
+function tick(){
+  ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+  confettiPieces.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.vy += p.g; p.r += 0.1; p.a -= 0.008;
+  });
+  confettiPieces = confettiPieces.filter(p=>p.a>0 && p.y<confettiCanvas.height+20);
+  confettiPieces.forEach(p=>{
+    ctx.globalAlpha = Math.max(0,p.a);
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);
+    ctx.restore();
+  });
+  requestAnimationFrame(tick);
+}
+tick();
+
+/*** EVENT BINDINGS ***/
+document.getElementById("modeChoice").addEventListener("click", ()=>setMode("choice"));
+document.getElementById("modeType").addEventListener("click", ()=>setMode("type"));
+document.querySelectorAll("#tenseRow .chip").forEach(chip=>{
+  chip.addEventListener("click", toggleChip);
+});
+document.getElementsByName("rounds").forEach(r=>r.addEventListener("change", (e)=>setRounds(e.target.value)));
+document.getElementById("distractorsEasy").addEventListener("click", ()=>setDiff("easy"));
+document.getElementById("distractorsHard").addEventListener("click", ()=>setDiff("hard"));
+
+byId("startBtn").addEventListener("click", startGame);
+byId("resetBtn").addEventListener("click", ()=>{
+  localStorage.removeItem("verbBest"); state.best=0; updateHUD();
+});
+byId("nextBtn").addEventListener("click", nextQuestion);
+byId("checkBtn").addEventListener("click", ()=>{
+  const val = byId("answerInput").value;
+  if(!val){ byId("answerInput").focus(); return; }
+  checkAnswer(val);
+});
+byId("answerInput").addEventListener("keydown", (e)=>{
+  if(e.key==="Enter"){ byId("checkBtn").click(); }
+});
+
+byId("hintBtn").addEventListener("click", ()=>{
+  byId("tableCard").style.display = "block";
+});
+
+byId("speakBtn").addEventListener("click", ()=>{
+  if(state.current){ speak(state.current.readSentence); }
+});
+
+// Ensure voices loaded
+window.speechSynthesis?.addEventListener("voiceschanged", ()=>{});
+
+/*** INIT ***/
+updateHUD();
+</script>
+</body>
+</html>
